@@ -160,3 +160,27 @@ test('TC5b: đặt lặp vướng tất cả các tuần do lịch cá nhân ở
   assert.match(blocked.body.error, /bạn|lịch khác/i);
   assert.equal((await app.listBookings()).filter((item) => item.title === 'Chuỗi bị chặn hết').length, 0);
 });
+
+test('TC5c: đặt lặp vướng 1 tuần do chồng giờ lệch giờ bắt đầu với lịch cá nhân ở phòng khác vẫn bị bắt', async () => {
+  assert.equal(
+    (await app.book({roomId: 2, owner: 'Nam', date: '2099-10-08', startTime: '09:30', endTime: '10:30', title: 'Chặn lệch giờ'})).status,
+    201,
+  );
+
+  const blocked = await app.book({
+    roomId: 1,
+    owner: 'Nam',
+    date: '2099-10-01',
+    startTime: '09:00',
+    endTime: '10:00',
+    title: 'Chuỗi lệch giờ',
+    repeatWeekly: true,
+    weeks: 3,
+    skipConflicts: false,
+  });
+  assert.equal(blocked.status, 409);
+  assert.equal(blocked.body.partialConflict, true);
+  assert.deepEqual(blocked.body.conflictDates, ['2099-10-08']);
+  assert.deepEqual(blocked.body.availableDates, ['2099-10-01', '2099-10-15']);
+  assert.match(blocked.body.error, /bạn|lịch khác/i);
+});
